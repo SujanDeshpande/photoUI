@@ -1,0 +1,10 @@
+<button 
+  type="button"
+  (click)="onClick()"
+  class="menu-toggle"
+  [title]="isOpen ? 'Close Menu' : 'Open Menu'"
+  [attr.aria-label]="isOpen ? 'Close Menu' : 'Open Menu'"
+  [attr.aria-expanded]="isOpen">
+  ☰
+</button>
+

@@ -1,0 +1,112 @@
+<div class="scan-container">
+  <!-- Folder Selection (shown when not scanning) -->
+  <div *ngIf="!scanStatus || scanStatus.status === 'idle'" class="folder-selection">
+    <h2 class="scan-title">Scan Files</h2>
+    <div class="folder-input-group">
+      <label class="folder-label">Source Folder:</label>
+      <div class="folder-input-wrapper">
+        <input 
+          type="text" 
+          [(ngModel)]="srcFolder"
+          placeholder="/path/to/source"
+          readonly
+          class="folder-input"
+        />
+        <button 
+          type="button"
+          (click)="pickSourceFolder()"
+          class="browse-btn"
+          aria-label="Browse for source folder">
+          Browse...
+        </button>
+      </div>
+    </div>
+
+    <div class="folder-input-group">
+      <label class="folder-label">Destination Folder:</label>
+      <div class="folder-input-wrapper">
+        <input 
+          type="text" 
+          [(ngModel)]="destFolder"
+          placeholder="/path/to/destination"
+          readonly
+          class="folder-input"
+        />
+        <button 
+          type="button"
+          (click)="pickDestFolder()"
+          class="browse-btn"
+          aria-label="Browse for destination folder">
+          Browse...
+        </button>
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button 
+        type="button"
+        (click)="startScan()"
+        [disabled]="scanning || !srcFolder || !destFolder"
+        class="start-scan-btn"
+        [class.disabled]="scanning || !srcFolder || !destFolder"
+        [attr.aria-busy]="scanning">
+        {{ scanning ? 'Scanning...' : 'Start Scan' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Status Display (shown when scanning) -->
+  <div *ngIf="scanStatus && scanStatus.status !== 'idle'" class="status-display">
+    <h3 class="status-title">Scan Status</h3>
+    <div class="status-info">
+      <div class="status-item">
+        <strong>Status:</strong> 
+        <span [style.color]="getStatusColor(scanStatus.status)" class="status-value">
+          {{ scanStatus.status }}
+        </span>
+      </div>
+      <div class="status-item">
+        <strong>Total Files:</strong> {{ scanStatus.totalFiles }}
+      </div>
+      <div class="status-item">
+        <strong>Processed:</strong> {{ scanStatus.processed }}
+      </div>
+      <div class="status-item">
+        <strong>Copied:</strong> {{ scanStatus.copied }}
+      </div>
+      <div class="status-item">
+        <strong>Skipped:</strong> {{ scanStatus.skipped }}
+      </div>
+      <div class="status-item">
+        <strong>Failed:</strong> {{ scanStatus.failed }}
+      </div>
+      <div *ngIf="scanStatus.currentFile" class="status-item">
+        <strong>Current File:</strong> {{ scanStatus.currentFile }}
+      </div>
+      <div *ngIf="scanStatus.error" class="status-item error">
+        <strong>Error:</strong> {{ scanStatus.error }}
+      </div>
+    </div>
+    
+    <div *ngIf="scanStatus.status === 'running' || scanStatus.status === 'processing'" class="progress-section">
+      <div class="progress-bar">
+        <div 
+          [style.width.%]="getProgressPercentage()"
+          class="progress-fill">
+        </div>
+      </div>
+      <p class="progress-text">{{ getProgressPercentage() }}%</p>
+    </div>
+
+    <div *ngIf="scanStatus.status === 'completed' || scanStatus.status === 'error'" class="action-buttons">
+      <button 
+        type="button"
+        (click)="resetScan()"
+        class="reset-btn"
+        aria-label="Start a new scan">
+        New Scan
+      </button>
+    </div>
+  </div>
+</div>
+

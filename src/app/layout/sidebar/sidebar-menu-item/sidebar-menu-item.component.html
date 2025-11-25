@@ -1,0 +1,13 @@
+<li class="sidebar-menu-item">
+  <a 
+    href="#" 
+    (click)="onClick(); $event.preventDefault()"
+    [class.active]="isActive"
+    class="sidebar-menu-link"
+    [attr.aria-current]="isActive ? 'page' : null"
+    [attr.aria-label]="label">
+    <span class="menu-icon" aria-hidden="true">{{ icon }}</span>
+    <span class="menu-text">{{ label }}</span>
+  </a>
+</li>
+

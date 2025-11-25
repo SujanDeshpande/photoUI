@@ -1,0 +1,241 @@
+<div class="tagging-container">
+  <div class="tagging-header">
+    <h2 class="tagging-title">Tagging</h2>
+    <button 
+      type="button"
+      (click)="loadFiles()" 
+      [disabled]="loading"
+      class="refresh-btn"
+      aria-label="Refresh file list"
+      [attr.aria-busy]="loading">
+      {{ loading ? 'Loading...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <div *ngIf="loading && files.length === 0" class="loading-container" aria-live="polite">
+    <div class="spinner" role="status"></div>
+    <p>Loading files...</p>
+  </div>
+
+  <div *ngIf="error" class="error-message" aria-live="assertive">
+    {{ error }}
+  </div>
+
+  <div *ngIf="!loading && files.length === 0 && !error" class="empty-state" aria-live="polite">
+    <p>No files found</p>
+  </div>
+
+  <div class="cards-grid" *ngIf="files.length > 0" role="region" aria-label="Tagging files">
+    <div 
+      *ngFor="let file of files; trackBy: trackByFileId"
+      class="file-card"
+      (click)="selectFile(file)"
+      tabindex="0"
+      role="button"
+      [attr.aria-label]="'View details for ' + file.name">
+      <div class="card-image-container">
+        <img 
+          *ngIf="file.fileType === 'image' && getThumbnailUrl(file)"
+          [src]="getThumbnailUrl(file)"
+          [alt]="'Thumbnail of ' + file.name"
+          class="card-image"
+          (error)="onImageError($event)"
+        />
+        <div *ngIf="file.fileType === 'video'" class="card-video-icon" aria-hidden="true">🎥</div>
+        <div *ngIf="file.fileType !== 'image' && file.fileType !== 'video'" class="card-file-icon" aria-hidden="true">📄</div>
+      </div>
+      <div class="card-content">
+        <h3 class="card-title">{{ file.name }}</h3>
+        <div class="card-meta">
+          <span class="card-size">{{ formatFileSize(file.size) }}</span>
+          <span class="card-date">{{ formatDate(file.modifiedAt) }}</span>
+        </div>
+        <div class="card-type">
+          <span class="type-badge">{{ file.fileType }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" *ngIf="files.length > 0" role="navigation" aria-label="Pagination">
+    <button 
+      type="button"
+      (click)="goToPage(1)"
+      [disabled]="currentPage === 1 || loading"
+      class="page-btn"
+      aria-label="Go to first page">
+      First
+    </button>
+    <button 
+      type="button"
+      (click)="goToPage(currentPage - 1)"
+      [disabled]="currentPage === 1 || loading"
+      class="page-btn"
+      aria-label="Go to previous page">
+      ← Previous
+    </button>
+    
+    <div class="page-numbers">
+      <button
+        type="button"
+        *ngFor="let page of getPageNumbers()"
+        (click)="goToPage(page)"
+        [disabled]="loading"
+        class="page-number-btn"
+        [class.active]="page === currentPage"
+        [attr.aria-label]="'Go to page ' + page"
+        [attr.aria-current]="page === currentPage ? 'page' : null">
+        {{ page }}
+      </button>
+    </div>
+    
+    <button 
+      type="button"
+      (click)="goToPage(currentPage + 1)"
+      [disabled]="!hasMore || loading"
+      class="page-btn"
+      aria-label="Go to next page">
+      Next →
+    </button>
+    <span class="page-info" aria-live="polite">Page {{ currentPage }}{{ totalPages > 0 ? ' of ' + totalPages : '' }}</span>
+  </div>
+
+  <!-- Tagging Dialog -->
+  <div 
+    *ngIf="selectedFile" 
+    class="dialog-overlay" 
+    (click)="closeDialog()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="selectedFile ? 'taggingDialogTitle' : null"
+    tabindex="-1">
+    <div class="dialog-content tagging-dialog-content" (click)="$event.stopPropagation()">
+      <div class="dialog-header">
+        <h2 id="taggingDialogTitle" class="dialog-title">Add Tags</h2>
+        <button 
+          type="button"
+          (click)="closeDialog()" 
+          class="close-btn" 
+          aria-label="Close dialog">
+          ×
+        </button>
+      </div>
+
+      <div class="dialog-body tagging-dialog-body">
+        <!-- Image Preview Section -->
+        <div class="preview-section">
+          <div class="preview-container">
+            <img 
+              *ngIf="selectedFile.fileType === 'image'"
+              [src]="getFileUrl(selectedFile.destPath)"
+              [alt]="'Preview of ' + selectedFile.name"
+              class="preview-image"
+              (error)="onImageError($event)"
+            />
+            <video 
+              *ngIf="selectedFile.fileType === 'video'"
+              [src]="getFileUrl(selectedFile.destPath)"
+              controls
+              class="preview-video"
+              [attr.aria-label]="'Video preview of ' + selectedFile.name">
+              Your browser does not support the video tag.
+            </video>
+            <div *ngIf="selectedFile.fileType !== 'image' && selectedFile.fileType !== 'video'" class="preview-placeholder">
+              <div class="large-file-icon" aria-hidden="true">📄</div>
+              <p>{{ selectedFile.fileType.toUpperCase() }} File</p>
+            </div>
+            
+            <!-- Navigation Arrows -->
+            <button 
+              type="button"
+              class="nav-arrow nav-arrow-left"
+              (click)="navigateFile('prev'); $event.stopPropagation()"
+              [disabled]="!canNavigatePrev()"
+              aria-label="Previous file">
+              ‹
+            </button>
+            <button 
+              type="button"
+              class="nav-arrow nav-arrow-right"
+              (click)="navigateFile('next'); $event.stopPropagation()"
+              [disabled]="!canNavigateNext()"
+              aria-label="Next file">
+              ›
+            </button>
+          </div>
+        </div>
+
+        <!-- Tags Section -->
+        <div class="tags-section">
+          <h3>Tags</h3>
+          <div class="tags-input-container">
+            <input 
+              type="text"
+              [(ngModel)]="newTag"
+              (keydown)="onTagInputKeydown($event)"
+              placeholder="Enter a tag and press Enter"
+              class="tag-input"
+              aria-label="Add new tag"
+            />
+            <button 
+              type="button"
+              (click)="addTag()"
+              [disabled]="!newTag.trim()"
+              class="add-tag-btn"
+              aria-label="Add tag">
+              Add
+            </button>
+          </div>
+          
+          <div class="tags-list" *ngIf="currentTags.length > 0">
+            <span 
+              *ngFor="let tag of currentTags" 
+              class="tag-badge">
+              {{ tag }}
+              <button 
+                type="button"
+                (click)="removeTag(tag)"
+                class="tag-remove-btn"
+                aria-label="Remove tag {{ tag }}">
+                ×
+              </button>
+            </span>
+          </div>
+          <div *ngIf="currentTags.length === 0" class="no-tags-message">
+            No tags added yet
+          </div>
+        </div>
+
+        <!-- API Response Section -->
+        <div *ngIf="apiResponse" class="api-response-section success" aria-live="polite">
+          <h4>API Response:</h4>
+          <pre class="api-response-json">{{ apiResponse | json }}</pre>
+        </div>
+        <div *ngIf="apiError" class="api-response-section error" aria-live="assertive">
+          <h4>Error:</h4>
+          <p class="api-error-message">{{ apiError }}</p>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button 
+          type="button"
+          class="footer-btn secondary" 
+          (click)="closeDialog()"
+          aria-label="Close tagging dialog">
+          Cancel
+        </button>
+        <button 
+          type="button"
+          class="footer-btn primary" 
+          (click)="saveTags()"
+          [disabled]="savingTags"
+          aria-label="Save tags"
+          [attr.aria-busy]="savingTags">
+          {{ savingTags ? 'Saving...' : 'Save Tags' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

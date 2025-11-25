@@ -1,0 +1,24 @@
+<div class="health-check-container">
+  <button 
+    type="button"
+    (click)="checkHealth()" 
+    [disabled]="loading"
+    class="health-check-btn"
+    [class.loading]="loading"
+    [attr.aria-busy]="loading">
+    {{ loading ? 'Checking...' : 'Check API Health' }}
+  </button>
+  
+  <div *ngIf="result !== null" class="result-container">
+    <p [class.success]="result?.ok" [class.error]="!result?.ok" class="status-text">
+      Status: {{ result?.ok ? 'OK' : 'Error' }}
+    </p>
+    <p *ngIf="result?.version" class="version-text">Version: {{ result.version }}</p>
+    <pre class="result-json">{{ result | json }}</pre>
+  </div>
+  
+  <div *ngIf="error" class="error-container">
+    <strong>Error:</strong> {{ error }}
+  </div>
+</div>
+

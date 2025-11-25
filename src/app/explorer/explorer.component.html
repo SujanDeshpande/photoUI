@@ -1,0 +1,264 @@
+<div class="explorer-container">
+  <div class="explorer-header">
+    <h2 class="explorer-title">Explorer</h2>
+    <button 
+      type="button"
+      (click)="loadFiles()" 
+      [disabled]="loading"
+      class="refresh-btn"
+      aria-label="Refresh file list">
+      {{ loading ? 'Loading...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <div *ngIf="loading && files.length === 0" class="loading-container">
+    <div class="spinner"></div>
+    <p>Loading files...</p>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <div *ngIf="!loading && files.length === 0 && !error" class="empty-state">
+    <p>No files found</p>
+  </div>
+
+  <div class="cards-grid" *ngIf="files.length > 0">
+    <div 
+      *ngFor="let file of files; trackBy: trackByFileId"
+      class="file-card"
+      (click)="selectFile(file)">
+      <div class="card-image-container">
+        <img 
+          *ngIf="file.fileType === 'image' && getThumbnailUrl(file)"
+          [src]="getThumbnailUrl(file)"
+          [alt]="file.name"
+          class="card-image"
+          (error)="onImageError($event)"
+        />
+        <div *ngIf="file.fileType === 'video'" class="card-video-icon">🎥</div>
+        <div *ngIf="file.fileType !== 'image' && file.fileType !== 'video'" class="card-file-icon">📄</div>
+      </div>
+      <div class="card-content">
+        <h3 class="card-title">{{ file.name }}</h3>
+        <div class="card-meta">
+          <span class="card-size">{{ formatFileSize(file.size) }}</span>
+          <span class="card-date">{{ formatDate(file.modifiedAt) }}</span>
+        </div>
+        <div class="card-type">
+          <span class="type-badge">{{ file.fileType }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" *ngIf="files.length > 0">
+    <button 
+      type="button"
+      (click)="goToPage(1)"
+      [disabled]="currentPage === 1 || loading"
+      class="page-btn"
+      aria-label="Go to first page">
+      First
+    </button>
+    <button 
+      type="button"
+      (click)="goToPage(currentPage - 1)"
+      [disabled]="currentPage === 1 || loading"
+      class="page-btn"
+      aria-label="Go to previous page">
+      ← Previous
+    </button>
+    
+    <div class="page-numbers">
+      <button
+        type="button"
+        *ngFor="let page of getPageNumbers()"
+        (click)="goToPage(page)"
+        [disabled]="loading"
+        class="page-number-btn"
+        [class.active]="page === currentPage"
+        [attr.aria-label]="'Go to page ' + page"
+        [attr.aria-current]="page === currentPage ? 'page' : null">
+        {{ page }}
+      </button>
+    </div>
+    
+    <button 
+      type="button"
+      (click)="goToPage(currentPage + 1)"
+      [disabled]="!hasMore || loading"
+      class="page-btn"
+      aria-label="Go to next page">
+      Next →
+    </button>
+    <span class="page-info">Page {{ currentPage }}{{ totalPages > 0 ? ' of ' + totalPages : '' }}</span>
+  </div>
+
+  <!-- File Details Dialog -->
+  <div 
+    *ngIf="selectedFile" 
+    class="dialog-overlay" 
+    (click)="closeDialog()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="selectedFile ? 'dialog-title' : null">
+    <div class="dialog-content" (click)="$event.stopPropagation()">
+      <div class="dialog-header">
+        <h2 id="dialog-title" class="dialog-title">{{ selectedFile.name }}</h2>
+        <button 
+          type="button"
+          (click)="closeDialog()" 
+          class="close-btn" 
+          aria-label="Close dialog">
+          ×
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <!-- Image/Video Preview Section -->
+        <div class="preview-section">
+          <div class="preview-container">
+            <img 
+              *ngIf="selectedFile.fileType === 'image'"
+              [src]="getFileUrl(selectedFile.destPath)"
+              [alt]="selectedFile.name"
+              class="preview-image"
+              (error)="onImageError($event)"
+            />
+            <video 
+              *ngIf="selectedFile.fileType === 'video'"
+              [src]="getFileUrl(selectedFile.destPath)"
+              controls
+              class="preview-video">
+              Your browser does not support the video tag.
+            </video>
+            <div *ngIf="selectedFile.fileType !== 'image' && selectedFile.fileType !== 'video'" class="preview-placeholder">
+              <div class="large-file-icon">📄</div>
+              <p>{{ selectedFile.fileType.toUpperCase() }} File</p>
+            </div>
+            
+            <!-- Navigation Arrows -->
+            <button 
+              type="button"
+              class="nav-arrow nav-arrow-left"
+              (click)="navigateFile('prev'); $event.stopPropagation()"
+              [disabled]="!canNavigatePrev()"
+              aria-label="Previous file">
+              ‹
+            </button>
+            <button 
+              type="button"
+              class="nav-arrow nav-arrow-right"
+              (click)="navigateFile('next'); $event.stopPropagation()"
+              [disabled]="!canNavigateNext()"
+              aria-label="Next file">
+              ›
+            </button>
+          </div>
+        </div>
+
+        <!-- File Details Section -->
+        <div class="details-section">
+          <h3>File Details</h3>
+          <table class="details-table">
+            <tr>
+              <td class="detail-label">Name:</td>
+              <td class="detail-value">
+                {{ selectedFile.name }}
+                <button 
+                  type="button"
+                  class="copy-btn" 
+                  (click)="copyToClipboard(selectedFile.name)" 
+                  title="Copy name"
+                  aria-label="Copy file name">
+                  📋
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td class="detail-label">Size:</td>
+              <td class="detail-value">{{ formatFileSize(selectedFile.size) }}</td>
+            </tr>
+            <tr>
+              <td class="detail-label">File Type:</td>
+              <td class="detail-value">
+                <span class="file-type-tag">{{ selectedFile.fileType }}</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="detail-label">Modified:</td>
+              <td class="detail-value">{{ formatDate(selectedFile.modifiedAt) }}</td>
+            </tr>
+            <tr>
+              <td class="detail-label">Copied:</td>
+              <td class="detail-value">{{ formatDate(selectedFile.copiedAt) }}</td>
+            </tr>
+            <tr>
+              <td class="detail-label">Source Path:</td>
+              <td class="detail-value path-value">
+                <code>{{ selectedFile.srcPath }}</code>
+                <button 
+                  type="button"
+                  class="copy-btn" 
+                  (click)="copyToClipboard(selectedFile.srcPath)" 
+                  title="Copy source path"
+                  aria-label="Copy source path">
+                  📋
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td class="detail-label">Destination Path:</td>
+              <td class="detail-value path-value">
+                <code>{{ selectedFile.destPath }}</code>
+                <button 
+                  type="button"
+                  class="copy-btn" 
+                  (click)="copyToClipboard(selectedFile.destPath)" 
+                  title="Copy destination path"
+                  aria-label="Copy destination path">
+                  📋
+                </button>
+              </td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- Metadata Section -->
+        <div class="metadata-section" *ngIf="parsedMetadata">
+          <h3>Metadata</h3>
+          <div class="metadata-content">
+            <table class="metadata-table">
+              <ng-container *ngFor="let key of getMetadataKeys()">
+                <tr>
+                  <td class="metadata-label">{{ formatMetadataKey(key) }}:</td>
+                  <td class="metadata-value">
+                    <ng-container *ngIf="isComplexValue(parsedMetadata[key])">
+                      <pre>{{ formatMetadataValue(parsedMetadata[key]) }}</pre>
+                    </ng-container>
+                    <ng-container *ngIf="!isComplexValue(parsedMetadata[key])">
+                      {{ formatMetadataValue(parsedMetadata[key]) }}
+                    </ng-container>
+                  </td>
+                </tr>
+              </ng-container>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button 
+          type="button"
+          class="footer-btn secondary" 
+          (click)="closeDialog()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

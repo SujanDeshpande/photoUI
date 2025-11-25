@@ -1,0 +1,64 @@
+.health-check-container {
+  padding: 20px;
+}
+
+.health-check-btn {
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+  border: none;
+  border-radius: 4px;
+  background: #1976d2;
+  color: white;
+  transition: opacity 0.2s;
+}
+
+.health-check-btn:hover:not(:disabled) {
+  background: #1565c0;
+}
+
+.health-check-btn.loading {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.result-container {
+  margin-top: 20px;
+  padding: 15px;
+  background: #f5f5f5;
+  border-radius: 5px;
+}
+
+.status-text {
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.status-text.success {
+  color: green;
+}
+
+.status-text.error {
+  color: red;
+}
+
+.version-text {
+  margin-bottom: 10px;
+}
+
+.result-json {
+  background: white;
+  padding: 10px;
+  border-radius: 3px;
+  overflow-x: auto;
+  margin: 0;
+}
+
+.error-container {
+  color: red;
+  margin-top: 20px;
+  padding: 10px;
+  background: #ffebee;
+  border-radius: 5px;
+}
+

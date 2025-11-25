@@ -1,0 +1,34 @@
+<aside class="sidebar-section" [class.closed]="!isOpen">
+  <app-sidebar-header (close)="onClose()"></app-sidebar-header>
+  <div class="sidebar-content">
+    <nav class="sidebar-nav">
+      <ul class="sidebar-menu">
+        <app-sidebar-menu-item
+          label="Health"
+          icon="🏥"
+          [isActive]="activeSection === 'health'"
+          (clicked)="onSelectSection('health')">
+        </app-sidebar-menu-item>
+        <app-sidebar-menu-item
+          label="Scan"
+          icon="🔍"
+          [isActive]="activeSection === 'scan'"
+          (clicked)="onSelectSection('scan')">
+        </app-sidebar-menu-item>
+        <app-sidebar-menu-item
+          label="Explorer"
+          icon="📁"
+          [isActive]="activeSection === 'explorer'"
+          (clicked)="onSelectSection('explorer')">
+        </app-sidebar-menu-item>
+        <app-sidebar-menu-item
+          label="Tagging"
+          icon="🏷️"
+          [isActive]="activeSection === 'tagging'"
+          (clicked)="onSelectSection('tagging')">
+        </app-sidebar-menu-item>
+      </ul>
+    </nav>
+  </div>
+</aside>
+

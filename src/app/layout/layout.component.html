@@ -1,0 +1,38 @@
+<div class="layout-container">
+  <!-- Header Section -->
+  <app-header
+    [sideMenuOpen]="sideMenuOpen"
+    (toggleMenu)="toggleSideMenu()">
+  </app-header>
+
+  <!-- Main Container: Sidebar + Center -->
+  <app-main-container>
+    <!-- Sidebar Section -->
+    <app-sidebar
+      [isOpen]="sideMenuOpen"
+      [activeSection]="activeSection"
+      (close)="toggleSideMenu()"
+      (sectionSelected)="selectSection($event)">
+    </app-sidebar>
+
+    <!-- Center Section -->
+    <app-center-section>
+      <div *ngIf="activeSection === 'health'">
+        <app-health-check></app-health-check>
+      </div>
+      <div *ngIf="activeSection === 'scan'">
+        <app-scan></app-scan>
+      </div>
+      <div *ngIf="activeSection === 'explorer'">
+        <app-explorer></app-explorer>
+      </div>
+      <div *ngIf="activeSection === 'tagging'">
+        <app-tagging></app-tagging>
+      </div>
+    </app-center-section>
+  </app-main-container>
+
+  <!-- Footer Section -->
+  <app-footer></app-footer>
+</div>
+
